@@ -1,25 +1,30 @@
-import { Pill, Salad, Stethoscope, UtensilsCrossed } from "lucide-react";
+import { ImageIcon, Pencil, Pill, Salad, Stethoscope, UtensilsCrossed } from "lucide-react";
+import Link from "next/link";
 import { CardLabel, GlassCard } from "@/components/app/glass-card";
 import { CheckButton } from "@/components/aluno/check-button";
 import { WaterCard } from "@/components/aluno/water-card";
 import { requireUser } from "@/lib/auth";
-import { nowHHMM, sumMacros } from "@/lib/diet";
+import { nowHHMM, sumMacros, sumMacrosWithPhotos } from "@/lib/diet";
 import { getTodayDiet } from "@/lib/diet-data";
+import { mealSlotLabel } from "@/lib/meal-photo";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Dieta · FORGE" };
 
 const fmt = (n: number) => Math.round(n).toLocaleString("pt-BR");
+const clock = (d: Date) => new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(d);
 
 export default async function DietaPage() {
   const user = await requireUser();
-  const { plan, water, meals, doses } = await getTodayDiet(user);
+  const { plan, water, meals, doses, photos } = await getTodayDiet(user);
   const now = nowHHMM();
   // Próxima refeição: a primeira ainda não feita a partir de agora (ou a primeira pendente)
   const nextMeal = meals.find((m) => !m.done && (m.time ?? "99") >= now) ?? meals.find((m) => !m.done);
 
   const total = sumMacros(meals.flatMap((m) => m.items));
-  const eaten = sumMacros(meals.filter((m) => m.done).flatMap((m) => m.items));
+  // Refeições marcadas como feitas + refeições lançadas por foto (confirmadas)
+  const eaten = sumMacrosWithPhotos(meals.filter((m) => m.done).flatMap((m) => m.items), photos);
+  const photoTotal = sumMacrosWithPhotos([], photos);
   const macros = [
     { label: "Proteína", value: eaten.proteinG, goal: plan?.proteinG ?? total.proteinG },
     { label: "Carbo", value: eaten.carbsG, goal: plan?.carbsG ?? total.carbsG },
@@ -34,6 +39,16 @@ export default async function DietaPage() {
         <h1 className="mt-1 text-3xl font-semibold tracking-tight">{plan?.name ?? "Dieta"}</h1>
         {plan?.notes && <p className="mt-2 max-w-2xl text-sm text-chumbo-100/70">{plan.notes}</p>}
       </div>
+
+      <Link
+        href="/aluno/dieta/foto"
+        className="glow flex items-center justify-between gap-3 rounded-3xl bg-orange px-5 py-4 font-semibold text-black transition-transform hover:-translate-y-0.5"
+      >
+        <span className="flex items-center gap-3">
+          📷 Lancei uma refeição
+        </span>
+        <span className="font-mono text-[0.65rem] tracking-[0.14em] uppercase opacity-70">Foto + IA</span>
+      </Link>
 
       <WaterCard ml={water.ml} goal={water.goal} entries={water.entries} />
 
@@ -50,7 +65,7 @@ export default async function DietaPage() {
           {/* Consumido hoje x meta */}
           {kcalGoal > 0 && (
             <GlassCard glow className="flex flex-col gap-5">
-              <CardLabel icon={<UtensilsCrossed />}>Hoje · refeições marcadas</CardLabel>
+              <CardLabel icon={<UtensilsCrossed />}>Hoje · refeições marcadas e por foto</CardLabel>
               <div className="flex items-end gap-3">
                 <span className="num-dot text-6xl">{fmt(eaten.kcal)}</span>
                 <span className="mb-1 text-sm text-chumbo-100/60">/ {fmt(kcalGoal)} kcal</span>
@@ -156,6 +171,47 @@ export default async function DietaPage() {
             </section>
           )}
         </>
+      )}
+
+      {/* Refeições lançadas por foto (IA) */}
+      {photos.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="label-mono">
+            Refeições por foto · {photos.length} · {fmt(photoTotal.kcal)} kcal
+          </h2>
+          <GlassCard className="p-0">
+            <ul className="divide-y divide-white/5">
+              {photos.map((p) => (
+                <li key={p.id} className="flex items-center gap-4 px-4 py-3.5">
+                  {p.photoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- URL assinada
+                    <img src={p.photoUrl} alt="Foto da refeição" className="size-16 shrink-0 rounded-2xl object-cover" loading="lazy" />
+                  ) : (
+                    <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-white/5 text-chumbo-100/50">
+                      <ImageIcon className="size-5" />
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-2 text-sm font-medium">
+                      <span className="num-dot text-lg text-orange">{clock(p.takenAt)}</span>
+                      {mealSlotLabel(p.mealSlot) ?? "Refeição"}
+                    </p>
+                    <p className="text-xs text-chumbo-100/60">
+                      {fmt(p.totalKcal)} kcal · P {fmt(p.totalProteinG)} g · C {fmt(p.totalCarbsG)} g · G {fmt(p.totalFatG)} g
+                    </p>
+                  </div>
+                  <Link
+                    href={`/aluno/dieta/foto?id=${p.id}`}
+                    className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 font-mono text-xs hover:border-orange/60"
+                    aria-label="Editar ou excluir refeição por foto"
+                  >
+                    <Pencil className="size-3.5" /> Editar
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </GlassCard>
+        </section>
       )}
     </>
   );

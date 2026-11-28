@@ -51,6 +51,7 @@ model User {
   stravaConnection StravaConnection?
   anamnesis        Anamnesis?
   invitationsSent  UserInvitation[]  @relation("TrainerInvites")
+  mealPhotos       MealPhoto[]
 
   @@index([trainerId])
 }
@@ -518,4 +519,30 @@ model StravaWebhookEvent {
 
   @@index([ownerId, processedAt])
   @@index([objectId])
+}
+
+/// Foto de refeição analisada por IA (visão). confirmedAt null = aguardando revisão do aluno.
+model MealPhoto {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date          DateTime  @db.Date // dia da refeição (fuso São Paulo)
+  takenAt       DateTime  @default(now())
+  photoKey      String // chave no bucket S3
+  // Resultado da IA (bruto) e confirmado
+  aiModel       String
+  aiRaw         Json
+  aiConfidence  Float? // 0-1
+  // Totais consolidados (do usuário aprovado)
+  items         Json // [{food, grams, kcal, protein, carbs, fat}]
+  totalKcal     Int
+  totalProteinG Float
+  totalCarbsG   Float
+  totalFatG     Float
+  mealSlot      String? // "cafe" | "almoco" | "lanche" | "jantar" | "ceia" | "outro"
+  notes         String?
+  confirmedAt   DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([userId, date])
 }

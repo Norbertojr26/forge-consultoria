@@ -37,6 +37,17 @@ export function sumMacros(items: Macros[]) {
   );
 }
 
+/** Como sumMacros, mas incluindo as refeições por foto (MealPhoto) já confirmadas. */
+export function sumMacrosWithPhotos(
+  items: Macros[],
+  photos: { totalKcal: number; totalProteinG: number; totalCarbsG: number; totalFatG: number }[],
+) {
+  return sumMacros([
+    ...items,
+    ...photos.map((p) => ({ kcal: p.totalKcal, proteinG: p.totalProteinG, carbsG: p.totalCarbsG, fatG: p.totalFatG })),
+  ]);
+}
+
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const optNum = (max: number) => z.union([z.coerce.number().min(0).max(max), z.null()]);
 const optInt = (max: number) => z.union([z.coerce.number().int().min(0).max(max), z.null()]);
