@@ -13,6 +13,7 @@ import { getTodayDiet } from "@/lib/diet-data";
 import { withImageUrls } from "@/lib/exercise-data";
 import { computeMetrics, frequencyLabel } from "@/lib/metrics";
 import { formatHours } from "@/lib/routine";
+import { pendingFormsCount } from "@/lib/forms-data";
 import { getRoutineOverview } from "@/lib/routine-data";
 import { goalLabel } from "@/lib/validations";
 import { cn } from "@/lib/utils";
@@ -29,7 +30,7 @@ export default async function HojePage() {
   // Semana corrente: weekOf() devolve o domingo à meia-noite UTC; o início real em SP é 03:00 UTC.
   const weekStart = new Date(weekOf().getTime() + 3 * 3_600_000);
 
-  const [checkIns, plan, weekSessions, diet, routine] = await Promise.all([
+  const [checkIns, plan, weekSessions, diet, routine, pendingForms] = await Promise.all([
     db.checkIn.findMany({
       where: { userId: user.id },
       orderBy: { date: "desc" },
@@ -54,6 +55,7 @@ export default async function HojePage() {
     }),
     getTodayDiet(user),
     getRoutineOverview(user.id, { nights: 7 }),
+    pendingFormsCount(user.id),
   ]);
 
   const m = computeMetrics(checkIns, new Date(), user.checkInEveryDays);
@@ -88,6 +90,15 @@ export default async function HojePage() {
       {(!user.heightCm || !user.goal || !user.birthDate || !user.sex) && (
         <Link href="/aluno/perfil" className="glass flex items-center justify-between gap-3 rounded-3xl border-orange/30 px-5 py-4 text-sm">
           <span>Complete seu perfil (sexo, altura, nascimento e objetivo) para o treinador montar seu protocolo.</span>
+          <ArrowUpRight className="size-4 shrink-0 text-orange" />
+        </Link>
+      )}
+
+      {pendingForms > 0 && (
+        <Link href="/aluno/formularios" className="glass flex items-center justify-between gap-3 rounded-3xl border-orange/30 px-5 py-4 text-sm">
+          <span>
+            Você tem <strong className="text-orange">{pendingForms}</strong> {pendingForms === 1 ? "formulário pendente" : "formulários pendentes"} do seu treinador.
+          </span>
           <ArrowUpRight className="size-4 shrink-0 text-orange" />
         </Link>
       )}

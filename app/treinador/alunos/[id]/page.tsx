@@ -1,4 +1,4 @@
-import { ArrowLeft, ClipboardList, Pencil, Plus } from "lucide-react";
+import { ArrowLeft, ClipboardList, FileText, Pencil, Plus } from "lucide-react";
 import Link from "next/link";
 import { CardLabel, GlassCard } from "@/components/app/glass-card";
 import { PillBars } from "@/components/app/pill-bars";
@@ -65,6 +65,12 @@ export default async function AlunoDetalhe({ params }: { params: Promise<{ id: s
             className="flex items-center gap-2 rounded-full border border-white/15 px-5 py-3 font-mono text-xs uppercase tracking-[0.14em] hover:border-white/40"
           >
             <ClipboardList className="size-4" /> Anamnese
+          </Link>
+          <Link
+            href={`/treinador/alunos/${id}/formularios`}
+            className="flex items-center gap-2 rounded-full border border-white/15 px-5 py-3 font-mono text-xs uppercase tracking-[0.14em] hover:border-white/40"
+          >
+            <FileText className="size-4" /> Formulários
           </Link>
           <Link
             href={`/treinador/alunos/${id}/dieta/nova`}

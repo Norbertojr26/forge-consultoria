@@ -4,12 +4,14 @@ import Link from "next/link";
 import { AlunoNav } from "@/components/aluno/aluno-nav";
 import { Logo } from "@/components/brand/logo";
 import { isStaff, requireUser } from "@/lib/auth";
+import { pendingFormsCount } from "@/lib/forms-data";
 
 // Dados pessoais e dependentes da data atual: nunca pré-renderizar.
 export const dynamic = "force-dynamic";
 
 export default async function AlunoLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
+  const pendingForms = await pendingFormsCount(user.id);
 
   return (
     <div className="app-backdrop min-h-svh">
@@ -28,7 +30,7 @@ export default async function AlunoLayout({ children }: { children: React.ReactN
         </div>
       </header>
       <main className="mx-auto flex max-w-3xl flex-col gap-6 px-5 pt-4 pb-32">{children}</main>
-      <AlunoNav />
+      <AlunoNav pendingForms={pendingForms} />
     </div>
   );
 }

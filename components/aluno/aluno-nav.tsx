@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Dumbbell, House, LineChart, Salad } from "lucide-react";
+import { Camera, ClipboardList, Dumbbell, House, LineChart, Salad } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -11,13 +11,15 @@ const links = [
   { href: "/aluno/dieta", label: "Dieta", icon: Salad },
   { href: "/aluno/check-in", label: "Check-in", icon: Camera },
   { href: "/aluno/evolucao", label: "Evolução", icon: LineChart },
+  { href: "/aluno/formularios", label: "Formulários", icon: ClipboardList },
 ];
 
 /** Barra de navegação inferior flutuante (estilo app). */
-export function AlunoNav() {
+export function AlunoNav({ pendingForms = 0 }: { pendingForms?: number }) {
   const pathname = usePathname();
   // No player de treino a barra some para não cobrir as séries
-  if (/^\/aluno\/treino\/.+/.test(pathname)) return null;
+  // e no player de formulário (tela cheia, uma pergunta por vez)
+  if (/^\/aluno\/(treino|formularios)\/.+/.test(pathname)) return null;
   return (
     <nav
       aria-label="Área do aluno"
@@ -36,8 +38,15 @@ export function AlunoNav() {
               active ? "text-orange" : "text-chumbo-100/60 hover:text-white",
             )}
           >
-            <span className={cn("grid size-9 place-items-center rounded-xl transition-all", active && "glow bg-orange text-black")}>
+            <span className={cn("relative grid size-9 place-items-center rounded-xl transition-all", active && "glow bg-orange text-black")}>
               <Icon className="size-[18px]" />
+              {href === "/aluno/formularios" && pendingForms > 0 && (
+                <span
+                  role="img"
+                  aria-label={`${pendingForms} formulário${pendingForms > 1 ? "s" : ""} pendente${pendingForms > 1 ? "s" : ""}`}
+                  className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-orange shadow-[0_0_8px_2px_rgb(255_91_20/0.6)] ring-2 ring-chumbo-900"
+                />
+              )}
             </span>
             {label}
           </Link>

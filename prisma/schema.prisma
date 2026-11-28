@@ -53,6 +53,11 @@ model User {
   invitationsSent  UserInvitation[]  @relation("TrainerInvites")
   mealPhotos       MealPhoto[]
 
+  // Formulários customizados (form builder)
+  formsCreated     Form[]            @relation("FormCreator")
+  formAssignments  FormAssignment[]  @relation("AssigneeUser")
+  assignmentsGiven FormAssignment[]  @relation("AssignerUser")
+
   @@index([trainerId])
 }
 
@@ -545,4 +550,102 @@ model MealPhoto {
   createdAt     DateTime  @default(now())
 
   @@index([userId, date])
+}
+
+// ─── Formulários customizados (form builder) ───────────────
+
+enum FormQuestionType {
+  TEXT // input text curto
+  TEXTAREA // textarea
+  SINGLE_CHOICE // radio (options no JSON)
+  MULTI_CHOICE // checkboxes (options no JSON)
+  RATING // escala 1-5 ou 1-10 (JSON: {max: 5|10})
+  NUMBER // input numérico (JSON: {unit?, min?, max?, decimals?})
+  DATE // input date
+  FILE_UPLOAD // foto (reusa o bucket de fotos)
+  YES_NO // boolean
+}
+
+enum FormStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum AssignmentStatus {
+  PENDING // enviado, aluno ainda não respondeu
+  COMPLETED // aluno respondeu
+  EXPIRED // passou do dueDate sem responder
+}
+
+model Form {
+  id          String           @id @default(cuid())
+  title       String
+  description String?
+  status      FormStatus       @default(DRAFT)
+  createdById String
+  createdBy   User             @relation("FormCreator", fields: [createdById], references: [id])
+  questions   FormQuestion[]
+  assignments FormAssignment[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  archivedAt  DateTime?
+
+  @@index([createdById])
+}
+
+model FormQuestion {
+  id          String           @id @default(cuid())
+  formId      String
+  form        Form             @relation(fields: [formId], references: [id], onDelete: Cascade)
+  order       Int
+  type        FormQuestionType
+  label       String // "Qual sua maior dificuldade esta semana?"
+  description String? // texto auxiliar embaixo do label
+  placeholder String?
+  required    Boolean          @default(true)
+  options     Json? // SINGLE_CHOICE, MULTI_CHOICE: [{value, label}]
+  validations Json? // RATING/NUMBER: limites
+  answers     FormAnswer[]
+
+  @@index([formId, order])
+}
+
+model FormAssignment {
+  id           String           @id @default(cuid())
+  formId       String
+  form         Form             @relation(fields: [formId], references: [id], onDelete: Cascade)
+  assignedToId String
+  assignedTo   User             @relation("AssigneeUser", fields: [assignedToId], references: [id], onDelete: Cascade)
+  assignedById String
+  assignedBy   User             @relation("AssignerUser", fields: [assignedById], references: [id])
+  status       AssignmentStatus @default(PENDING)
+  dueDate      DateTime?
+  sentAt       DateTime         @default(now())
+  completedAt  DateTime?
+  response     FormResponse?
+
+  @@unique([formId, assignedToId]) // um aluno só tem 1 assignment ativo desse form
+  @@index([assignedToId, status])
+}
+
+model FormResponse {
+  id               String         @id @default(cuid())
+  assignmentId     String         @unique
+  assignment       FormAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  submittedAt      DateTime       @default(now())
+  timeSpentSeconds Int?
+  answers          FormAnswer[]
+}
+
+model FormAnswer {
+  id         String       @id @default(cuid())
+  responseId String
+  response   FormResponse @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  questionId String
+  question   FormQuestion @relation(fields: [questionId], references: [id])
+  value      Json // string | number | string[] | {key: fileKey} dependendo do type
+
+  @@unique([responseId, questionId])
+  @@index([questionId])
 }
