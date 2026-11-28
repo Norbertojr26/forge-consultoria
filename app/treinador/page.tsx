@@ -1,4 +1,4 @@
-import { ChevronRight, Clock } from "lucide-react";
+import { ChevronRight, Clock, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { GlassCard } from "@/components/app/glass-card";
 import { requireStaff } from "@/lib/auth";
@@ -39,7 +39,13 @@ export default async function TreinadorHome() {
           <p className="label-mono">{staff.role === "ADMIN" ? "Todos os alunos" : "Seus alunos"}</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight">Alunos</h1>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/treinador/alunos/novo"
+            className="glow flex items-center gap-2 rounded-full bg-orange px-5 py-3 font-mono text-xs uppercase tracking-[0.14em] text-black"
+          >
+            <UserPlus className="size-4" /> Convidar aluno
+          </Link>
           <GlassCard className="rounded-2xl px-5 py-3">
             <p className="label-mono">Total</p>
             <p className="num-thin mt-1 text-3xl">{students.length}</p>
@@ -85,7 +91,7 @@ export default async function TreinadorHome() {
       {students.length === 0 ? (
         <GlassCard className="py-12 text-center text-sm text-chumbo-100/70">
           {staff.role === "ADMIN"
-            ? "Nenhum aluno cadastrado ainda. Quando alguém criar conta, aparece aqui."
+            ? "Nenhum aluno cadastrado ainda. Convide um aluno ou espere alguém criar conta."
             : "Nenhum aluno atribuído a você ainda. O administrador define os alunos de cada treinador em Equipe."}
         </GlassCard>
       ) : (

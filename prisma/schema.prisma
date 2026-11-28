@@ -14,18 +14,20 @@ enum Role {
 }
 
 model User {
-  id               String    @id // Clerk userId
-  email            String    @unique
-  name             String?
-  birthDate        DateTime? @db.Date
-  heightCm         Int?
-  goal             String? // "hipertrofia" | "cutting" | "recomp" | ...
-  sex              Sex? // define o personagem (masculino/feminino) das imagens de exercício
+  id                String    @id // Clerk userId
+  email             String    @unique
+  name              String?
+  birthDate         DateTime? @db.Date
+  heightCm          Int?
+  goal              String? // "hipertrofia" | "cutting" | "recomp" | ...
+  sex               Sex? // define o personagem (masculino/feminino) das imagens de exercício
   // Frequência do check-in definida pelo treinador: 7 (semanal), 10 ou 14 (quinzenal) dias
-  checkInEveryDays Int       @default(7)
-  role             Role      @default(STUDENT)
-  createdAt        DateTime  @default(now())
-  checkIns         CheckIn[] @relation("CheckInOwner")
+  checkInEveryDays  Int       @default(7)
+  role              Role      @default(STUDENT)
+  createdAt         DateTime  @default(now())
+  checkIns          CheckIn[] @relation("CheckInOwner")
+  // Preenchida quando o aluno conclui a anamnese; gate rápido sem join
+  anamnesisFilledAt DateTime?
 
   // Aluno -> treinador responsável (equipe com vários treinadores)
   trainerId String?
@@ -47,8 +49,62 @@ model User {
   cardioLogs       CardioLog[]
   sleepLogs        SleepLog[]
   stravaConnection StravaConnection?
+  anamnesis        Anamnesis?
+  invitationsSent  UserInvitation[]  @relation("TrainerInvites")
 
   @@index([trainerId])
+}
+
+/// Anamnese do aluno (1-1 com User), preenchida no primeiro acesso.
+model Anamnesis {
+  id                   String   @id @default(cuid())
+  userId               String   @unique
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Objetivos
+  goalDetail           String // "Hipertrofia", "Cutting", "Competição", "Saúde geral", etc.
+  currentWeightKg      Float
+  targetWeightKg       Float?
+  // Treino
+  trainingExperience   String // "iniciante" | "intermediario" | "avancado"
+  monthsTraining       Int?
+  availableDaysPerWeek Int // 3,4,5,6
+  trainingLocation     String // "academia_completa" | "home_gym" | "ar_livre"
+  // Saúde
+  injuries             String?
+  surgeries            String?
+  chronicConditions    String? // hipertensão, diabetes, tireoide etc
+  medications          String?
+  currentSupplements   String?
+  dietaryRestrictions  String?
+  // Lifestyle
+  averageSleepHours    Float?
+  workType             String? // "sedentario" | "ativo" | "misto"
+  workSchedule         String? // ex "08h-18h", "turnos", "home office"
+  stressLevel          Int? // 1-5
+  alcoholUse           String? // "nunca" | "social" | "frequente"
+  smokes               Boolean  @default(false)
+  previousErgogenicUse String? // texto livre
+  // Meta
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
+/// Convite de aluno enviado por treinador/admin via Clerk.
+model UserInvitation {
+  id             String    @id @default(cuid())
+  email          String
+  name           String?
+  clerkInviteId  String?   @unique
+  trainerId      String
+  trainer        User      @relation("TrainerInvites", fields: [trainerId], references: [id])
+  role           Role      @default(STUDENT)
+  acceptedAt     DateTime?
+  acceptedUserId String? // User criado após aceitar
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([trainerId])
+  @@index([email])
 }
 
 model CheckIn {

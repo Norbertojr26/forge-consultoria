@@ -41,14 +41,42 @@ export const requireUser = cache(async (): Promise<User> => {
 
   const name = [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ") || null;
 
-  return db.user.upsert({
+  // Convite pendente para este e-mail: o aluno entra já vinculado ao treinador que convidou.
+  const invitation = await db.userInvitation.findFirst({
+    where: { email: { equals: email, mode: "insensitive" }, acceptedAt: null, revokedAt: null },
+    orderBy: { createdAt: "desc" },
+    include: { trainer: { select: { role: true } } },
+  });
+  const trainerId = invitation && isStaff(invitation.trainer.role) ? invitation.trainerId : null;
+
+  const user = await db.user.upsert({
     where: { id: userId },
-    create: { id: userId, email, name, role: isAdminEmail(email) ? "ADMIN" : "STUDENT" },
+    create: {
+      id: userId,
+      email,
+      name: name ?? invitation?.name ?? null,
+      role: isAdminEmail(email) ? "ADMIN" : (invitation?.role ?? "STUDENT"),
+      trainerId,
+    },
     update: {},
   });
+  if (invitation) {
+    await db.userInvitation.update({ where: { id: invitation.id }, data: { acceptedAt: new Date(), acceptedUserId: user.id } });
+  }
+  return user;
 });
 
 export const isStaff = (role: Role) => role === "TRAINER" || role === "ADMIN";
+
+/**
+ * Gate da anamnese: aluno que ainda não preencheu vai para /aluno/anamnese.
+ * Chamado pelo layout do grupo `app/aluno/(app)`; a rota da anamnese fica fora dele.
+ */
+export async function requireAnamnesis() {
+  const user = await requireUser();
+  if (user.role === "STUDENT" && user.anamnesisFilledAt == null) redirect("/aluno/anamnese");
+  return user;
+}
 
 /** Treinador ou admin; aluno recebe 404 (não revela que a área existe). */
 export async function requireStaff() {
