@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Crown, Film, ImageUp, Pencil, Plus, Search, Sparkles, Trash2, X } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -86,9 +87,14 @@ export function ExerciseCatalog({ rows, styleRefs, aiEnabled }: { rows: CatalogR
                 <p className="text-sm leading-tight">{ex.name}</p>
                 <p className="mt-0.5 text-[0.65rem] text-chumbo-100/50 uppercase">{muscleLabel(ex.muscleGroup)}</p>
               </div>
-              <button type="button" onClick={() => setEditing(ex.id)} className="shrink-0 p-1 text-chumbo-100/50 hover:text-white" aria-label={`Editar ${ex.name}`}>
-                <Pencil className="size-3.5" />
-              </button>
+              <div className="flex shrink-0 items-center">
+                <Link href={`/treinador/catalogo/exercicios/${ex.id}`} className="p-1 text-chumbo-100/50 hover:text-white" aria-label={`Imagens de ${ex.name}`}>
+                  <Sparkles className="size-3.5" />
+                </Link>
+                <button type="button" onClick={() => setEditing(ex.id)} className="p-1 text-chumbo-100/50 hover:text-white" aria-label={`Editar ${ex.name}`}>
+                  <Pencil className="size-3.5" />
+                </button>
+              </div>
             </div>
           </li>
         ))}

@@ -1,7 +1,7 @@
 import type { Sex } from "@prisma/client";
 import { muscleLabel } from "@/lib/exercises";
 
-const MUSCLE_EN: Record<string, string> = {
+export const MUSCLE_EN: Record<string, string> = {
   peito: "chest (pectorals)",
   costas: "back (lats and mid-back)",
   ombros: "shoulders (deltoids)",

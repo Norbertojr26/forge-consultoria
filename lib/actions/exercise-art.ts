@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { generateImage, type ImagePart, ImageGenError } from "@/lib/ai-image";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { generateExerciseArt as generateWithReplicate } from "@/lib/exercise-art";
 import { exerciseFramePrompt } from "@/lib/exercise-style";
 import { deleteObject, getObjectBytes, putObject } from "@/lib/storage";
 import type { ActionResult } from "@/lib/validations";
@@ -20,6 +21,7 @@ const dropKeys = (keys: (string | null | undefined)[]) =>
 
 function refresh() {
   revalidatePath("/treinador/exercicios");
+  revalidatePath("/treinador/catalogo/exercicios/[id]", "page");
   revalidatePath("/aluno", "layout");
 }
 
@@ -145,5 +147,19 @@ export async function clearStyleReference(sex: Sex): Promise<ActionResult> {
     await dropKeys([old.value]);
   }
   revalidatePath("/treinador/exercicios");
+  return { ok: true };
+}
+
+/**
+ * Regenera via Replicate (FLUX 1.1 Pro Ultra) a arte aprovada do exercício/sexo, ignorando o que já existe.
+ * Substitui a imagem anterior no bucket e no banco. Só TRAINER/ADMIN.
+ */
+export async function regenerateExerciseArt(exerciseId: string, sex: Sex): Promise<ActionResult> {
+  await requireStaff();
+  if (!SEXES.includes(sex)) return { ok: false, error: "Versão inválida" };
+  if (!process.env.REPLICATE_API_TOKEN) return { ok: false, error: "Geração não configurada (defina REPLICATE_API_TOKEN no Railway)" };
+  const r = await generateWithReplicate(exerciseId, sex);
+  if (!r.ok) return { ok: false, error: r.reason };
+  refresh();
   return { ok: true };
 }

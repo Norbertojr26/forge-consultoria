@@ -5,6 +5,7 @@ import type { Role } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { requireAdmin, requireManagedStudent, requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { queueMissingExerciseArt } from "@/lib/exercise-art";
 import { MUSCLE_GROUPS } from "@/lib/exercises";
 import { deleteObject, putObject } from "@/lib/storage";
 import type { ActionResult } from "@/lib/validations";
@@ -17,7 +18,7 @@ export async function savePlan(input: PlanInput): Promise<ActionResult & { planI
   const parsed = planSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
   const { planId, studentId, name, notes, days } = parsed.data;
-  const { staff } = await requireManagedStudent(studentId);
+  const { staff, student } = await requireManagedStudent(studentId);
 
   const exerciseIds = [...new Set(days.flatMap((d) => d.items.map((i) => i.exerciseId)))];
   const found = await db.exercise.count({ where: { id: { in: exerciseIds } } });
@@ -61,6 +62,7 @@ export async function savePlan(input: PlanInput): Promise<ActionResult & { planI
   });
 
   revalidatePath(`/treinador/alunos/${studentId}`);
+  await queueMissingExerciseArt(exerciseIds, student.sex); // em background; sem sexo (anamnese) não faz nada
   return { ok: true, planId: id };
 }
 
@@ -105,7 +107,7 @@ export async function duplicatePlan(planId: string): Promise<ActionResult & { pl
 export async function sendPlan(planId: string): Promise<ActionResult> {
   const plan = await db.workoutPlan.findUnique({ where: { id: planId }, include: { _count: { select: { days: true } } } });
   if (!plan) return { ok: false, error: "Plano não encontrado" };
-  await requireManagedStudent(plan.studentId);
+  const { student } = await requireManagedStudent(plan.studentId);
   if (plan._count.days === 0) return { ok: false, error: "O plano está vazio" };
 
   await db.$transaction([
@@ -114,6 +116,8 @@ export async function sendPlan(planId: string): Promise<ActionResult> {
   ]);
   revalidatePath(`/treinador/alunos/${plan.studentId}`);
   revalidatePath("/aluno", "layout");
+  const items = await db.workoutItem.findMany({ where: { day: { planId } }, select: { exerciseId: true }, distinct: ["exerciseId"] });
+  await queueMissingExerciseArt(items.map((i) => i.exerciseId), student.sex); // em background
   return { ok: true };
 }
 
@@ -171,6 +175,7 @@ export async function uploadExerciseImage(formData: FormData): Promise<ActionRes
   await db.exercise.update({ where: { id }, data: { imageKey: key } });
   if (exercise.imageKey) await deleteObject(exercise.imageKey).catch(() => {});
   revalidatePath("/treinador/exercicios");
+  revalidatePath("/treinador/catalogo/exercicios/[id]", "page");
   return { ok: true };
 }
 

@@ -1,3 +1,4 @@
+import { Dumbbell } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -42,7 +43,10 @@ export function ExerciseImage({
         // eslint-disable-next-line @next/next/no-img-element -- fotos estáticas ou URL assinada
         <img src={src} alt={`Execução: ${name}`} className="size-full object-cover" loading="lazy" />
       ) : (
-        <div className="grid size-full place-items-center label-mono">sem imagem</div>
+        <div className="flex size-full flex-col items-center justify-center gap-1 bg-neutral-800 text-neutral-500">
+          <Dumbbell className="size-1/4 min-h-4 min-w-4" aria-hidden />
+          <span className="text-[0.6rem] leading-none">Imagem em breve</span>
+        </div>
       )}
       {!videoUrl && !own && src && (
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />

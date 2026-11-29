@@ -10,7 +10,7 @@ export function TrainerNav({ isAdmin, formsDot = false }: { isAdmin: boolean; fo
   const links = [
     { href: "/treinador", label: "Alunos", icon: Users, match: (p: string) => p === "/treinador" || p.startsWith("/treinador/alunos") },
     { href: "/treinador/formularios", label: "Formulários", icon: ClipboardList, match: (p: string) => p.startsWith("/treinador/formularios"), dot: formsDot },
-    { href: "/treinador/exercicios", label: "Exercícios", icon: Dumbbell, match: (p: string) => p.startsWith("/treinador/exercicios") },
+    { href: "/treinador/exercicios", label: "Exercícios", icon: Dumbbell, match: (p: string) => p.startsWith("/treinador/exercicios") || p.startsWith("/treinador/catalogo/exercicios") },
     { href: "/treinador/alimentos", label: "Alimentos", icon: Apple, match: (p: string) => p.startsWith("/treinador/alimentos") },
     { href: "/treinador/kits", label: "Kits de dieta", icon: Library, match: (p: string) => p.startsWith("/treinador/kits") },
     ...(isAdmin ? [{ href: "/treinador/equipe", label: "Equipe", icon: UsersRound, match: (p: string) => p.startsWith("/treinador/equipe") }] : []),
