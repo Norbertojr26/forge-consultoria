@@ -1,7 +1,8 @@
 import { ChevronRight, Dumbbell, HeartPulse } from "lucide-react";
 import Link from "next/link";
 import { GlassCard } from "@/components/app/glass-card";
-import { ExerciseImage } from "@/components/app/exercise-image";
+import { WorkoutDayThumb } from "@/components/aluno/workout-day-thumb";
+import { dayLetter } from "@/lib/workout";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { withImageUrls } from "@/lib/exercise-data";
@@ -58,7 +59,7 @@ export default async function TreinoPage() {
           return (
             <li key={day.id}>
               <Link href={`/aluno/treino/${day.id}`} className="glass group flex items-center gap-4 rounded-3xl p-3 pr-5 transition-colors hover:border-orange/40">
-                <ExerciseImage name={cover?.name ?? day.name} imageUrl={cover?.imageUrl} sourceId={cover?.sourceId} className="size-20 shrink-0" />
+                <WorkoutDayThumb letter={dayLetter(day.name, i)} />
                 <div className="min-w-0 flex-1">
                   <p className="label-mono">Dia {String.fromCharCode(65 + i)}</p>
                   <h2 className="truncate text-lg font-medium">{day.name}</h2>
