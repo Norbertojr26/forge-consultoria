@@ -151,6 +151,7 @@ model Exercise {
   equipment    String? // "barra" | "halter" | "máquina" | ...
   instructions String?
   imageKey     String? // imagem enviada manualmente pelo treinador (tem prioridade sobre tudo)
+  videoUrl     String? // URL embedável de YouTube/YouTube Shorts/Vimeo/Bunny.net
   videoKey     String? // vídeo de execução enviado pelo treinador (tem prioridade sobre o da IA)
   // id na Free Exercise DB (domínio público): fotos reais em /public/exercises/<sourceId>/0.jpg e 1.jpg,
   // usadas enquanto não há imagem própria e como referência de pose para gerar a nova

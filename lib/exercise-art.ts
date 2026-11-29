@@ -122,6 +122,14 @@ async function generateFrame(ex: ExerciseForPrompt & { id: string }, sex: Sex, f
  * substituindo a anterior. Nunca lança: erros são logados e voltam em { ok: false, reason }.
  */
 export async function generateExerciseArt(exerciseId: string, sex: Sex): Promise<ExerciseArtResult> {
+  // DISABLED — see ExerciseVideoPlayer, prefer videoUrl over AI art. Replicate não é mais chamado.
+  void exerciseId;
+  void sex;
+  return { ok: false, reason: "disabled" };
+}
+
+/* Implementação original (Replicate), mantida para reativação futura com outro modelo:
+async function generateExerciseArtOriginal(exerciseId: string, sex: Sex): Promise<ExerciseArtResult> {
   try {
     const ex = await db.exercise.findUnique({
       where: { id: exerciseId },
@@ -152,6 +160,7 @@ export async function generateExerciseArt(exerciseId: string, sex: Sex): Promise
     return { ok: false, reason: err instanceof Error ? err.message : "Falha ao gerar a imagem" };
   }
 }
+*/
 
 // ─── Fila em background ───────────────────────────────────
 

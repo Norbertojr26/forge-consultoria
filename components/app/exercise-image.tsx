@@ -1,4 +1,5 @@
 import { Dumbbell } from "lucide-react";
+import { ExerciseVideoPlayer } from "@/components/app/exercise-video";
 import { cn } from "@/lib/utils";
 
 /**
@@ -10,6 +11,7 @@ export function ExerciseImage({
   imageUrl,
   imageUrlEnd,
   videoUrl,
+  clipUrl,
   sourceId,
   frame = 0,
   className,
@@ -17,19 +19,22 @@ export function ExerciseImage({
   name: string;
   imageUrl?: string | null;
   imageUrlEnd?: string | null;
-  /** Vídeo de execução em loop (tem prioridade sobre as imagens). */
+  /** URL embedável (YouTube/Vimeo/Bunny) — prioridade máxima. */
   videoUrl?: string | null;
+  /** Clipe em loop (arquivo no bucket), usado logo após o embed. */
+  clipUrl?: string | null;
   sourceId?: string | null;
   frame?: 0 | 1;
   className?: string;
 }) {
   const own = frame === 1 ? (imageUrlEnd ?? imageUrl) : imageUrl;
   const src = own ?? (sourceId ? `/exercises/${sourceId}/${frame}.jpg` : null);
+  if (videoUrl) return <ExerciseVideoPlayer videoUrl={videoUrl} title={`Execução: ${name}`} className={className} />;
   return (
     <div className={cn("relative overflow-hidden rounded-2xl bg-chumbo-800", className)}>
-      {videoUrl ? (
+      {clipUrl ? (
         <video
-          src={videoUrl}
+          src={clipUrl}
           poster={own ?? src ?? undefined}
           autoPlay
           muted
@@ -45,10 +50,10 @@ export function ExerciseImage({
       ) : (
         <div className="flex size-full flex-col items-center justify-center gap-1 bg-neutral-800 text-neutral-500">
           <Dumbbell className="size-1/4 min-h-4 min-w-4" aria-hidden />
-          <span className="text-[0.6rem] leading-none">Imagem em breve</span>
+          <span className="text-[0.6rem] leading-none">Vídeo em breve</span>
         </div>
       )}
-      {!videoUrl && !own && src && (
+      {!clipUrl && !own && src && (
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
       )}
     </div>

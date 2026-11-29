@@ -5,9 +5,9 @@ import type { Role } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { requireAdmin, requireManagedStudent, requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { queueMissingExerciseArt } from "@/lib/exercise-art";
 import { MUSCLE_GROUPS } from "@/lib/exercises";
 import { deleteObject, putObject } from "@/lib/storage";
+import { parseVideoUrl } from "@/lib/video-embed";
 import type { ActionResult } from "@/lib/validations";
 import { type ExerciseInput, exerciseSchema, type PlanInput, planSchema } from "@/lib/validations-workout";
 
@@ -62,7 +62,8 @@ export async function savePlan(input: PlanInput): Promise<ActionResult & { planI
   });
 
   revalidatePath(`/treinador/alunos/${studentId}`);
-  await queueMissingExerciseArt(exerciseIds, student.sex); // em background; sem sexo (anamnese) não faz nada
+  // DISABLED — see ExerciseVideoPlayer, prefer videoUrl over AI art
+  // await queueMissingExerciseArt(exerciseIds, student.sex); // em background; sem sexo (anamnese) não faz nada
   return { ok: true, planId: id };
 }
 
@@ -117,7 +118,8 @@ export async function sendPlan(planId: string): Promise<ActionResult> {
   revalidatePath(`/treinador/alunos/${plan.studentId}`);
   revalidatePath("/aluno", "layout");
   const items = await db.workoutItem.findMany({ where: { day: { planId } }, select: { exerciseId: true }, distinct: ["exerciseId"] });
-  await queueMissingExerciseArt(items.map((i) => i.exerciseId), student.sex); // em background
+  // DISABLED — see ExerciseVideoPlayer, prefer videoUrl over AI art
+  // await queueMissingExerciseArt(items.map((i) => i.exerciseId), student.sex); // em background
   return { ok: true };
 }
 
@@ -176,6 +178,22 @@ export async function uploadExerciseImage(formData: FormData): Promise<ActionRes
   if (exercise.imageKey) await deleteObject(exercise.imageKey).catch(() => {});
   revalidatePath("/treinador/exercicios");
   revalidatePath("/treinador/catalogo/exercicios/[id]", "page");
+  return { ok: true };
+}
+
+/** Define (ou limpa, com string vazia) a URL de vídeo embedável do exercício. */
+export async function setExerciseVideoUrl(exerciseId: string, url: string): Promise<ActionResult> {
+  await requireStaff();
+  const exercise = await db.exercise.findUnique({ where: { id: exerciseId }, select: { id: true } });
+  if (!exercise) return { ok: false, error: "Exercício não encontrado" };
+  const trimmed = url.trim();
+  if (trimmed && (trimmed.length > 500 || !parseVideoUrl(trimmed))) {
+    return { ok: false, error: "URL inválida. Use um link do YouTube, Shorts, Vimeo ou Bunny.net" };
+  }
+  await db.exercise.update({ where: { id: exerciseId }, data: { videoUrl: trimmed || null } });
+  revalidatePath("/treinador/exercicios");
+  revalidatePath("/treinador/catalogo/exercicios/[id]", "page");
+  revalidatePath("/aluno", "layout");
   return { ok: true };
 }
 

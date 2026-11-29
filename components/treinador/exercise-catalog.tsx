@@ -22,6 +22,7 @@ export type CatalogRow = {
   imageUrlEnd: string | null;
   hasManualImage: boolean;
   videoUrl: string | null;
+  embedUrl: string | null;
   hasManualVideo: boolean;
   /** Imagens FORGE por versão do personagem: aprovada (alunos veem) e proposta (só a equipe). */
   arts: Record<Sex, { approved: ArtView | null; candidate: ArtView | null }>;
@@ -73,7 +74,7 @@ export function ExerciseCatalog({ rows, styleRefs, aiEnabled }: { rows: CatalogR
         {list.map((ex) => (
           <li key={ex.id} className="glass group flex flex-col gap-2 rounded-3xl p-2">
             <div className="relative">
-              <ExerciseImage name={ex.name} imageUrl={ex.imageUrl} imageUrlEnd={ex.imageUrlEnd} videoUrl={ex.videoUrl} sourceId={ex.sourceId} className="aspect-square w-full" />
+              <ExerciseImage name={ex.name} imageUrl={ex.imageUrl} imageUrlEnd={ex.imageUrlEnd} clipUrl={ex.videoUrl} videoUrl={ex.embedUrl} sourceId={ex.sourceId} className="aspect-square w-full" />
               {ex.arts.MALE.candidate || ex.arts.FEMALE.candidate ? (
                 <span className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-orange px-2 py-0.5 text-[0.6rem] text-black">
                   <Sparkles className="size-3" /> aguardando aprovação

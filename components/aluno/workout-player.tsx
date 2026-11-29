@@ -31,6 +31,7 @@ export type PlayerItem = {
     sourceId: string | null;
     imageUrl: string | null;
     imageUrlEnd: string | null;
+    clipUrl: string | null;
     videoUrl: string | null;
   };
   done: { setNumber: number; reps: number | null; loadKg: number | null; rir: number | null }[];
@@ -388,6 +389,7 @@ export function WorkoutPlayer({
           name={item.exercise.name}
           imageUrl={item.exercise.imageUrl}
           imageUrlEnd={item.exercise.imageUrlEnd}
+          clipUrl={item.exercise.clipUrl}
           videoUrl={item.exercise.videoUrl}
           sourceId={item.exercise.sourceId}
           frame={frame}

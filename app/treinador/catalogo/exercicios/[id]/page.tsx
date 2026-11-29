@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GlassCard } from "@/components/app/glass-card";
+import { ExerciseVideoForm } from "@/components/treinador/exercise-video-form";
 import { ExerciseArtPanel, type SexArt } from "@/components/treinador/exercise-art-panel";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -34,10 +35,13 @@ export default async function ExercicioArtPage({ params }: { params: Promise<{ i
         </p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight">{ex.name}</h1>
         <p className="mt-2 max-w-2xl text-sm text-chumbo-100/60">
-          Imagem exibida ao aluno: foto própria (se enviada) › arte FORGE por IA › foto de referência › placeholder.
-          Regenerar leva cerca de 30–60 s por versão e substitui a imagem atual.
+          Exibido ao aluno: vídeo › foto própria › arte por IA (legado) › foto de referência › placeholder.
         </p>
       </div>
+      <GlassCard>
+        <ExerciseVideoForm exerciseId={ex.id} name={ex.name} initialUrl={ex.videoUrl} />
+      </GlassCard>
+      <p className="label-mono">Imagens por IA (legado — não são mais geradas)</p>
       <GlassCard>
         <ExerciseArtPanel exerciseId={ex.id} name={ex.name} arts={{ MALE, FEMALE }} manualUrl={manualUrl} aiEnabled={exerciseArtConfigured()} />
       </GlassCard>
