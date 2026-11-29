@@ -10,6 +10,7 @@ import { finishSession, logSet, rateSet, startSession, unlogSet } from "@/lib/ac
 import { muscleLabel } from "@/lib/exercises";
 import type { LoggedSet, Suggestion } from "@/lib/progression";
 import { cn } from "@/lib/utils";
+import { parseReps } from "@/lib/exercise-parse";
 import { formatRest } from "@/lib/validations-workout";
 
 export type PlayerItem = {
@@ -28,6 +29,7 @@ export type PlayerItem = {
     name: string;
     muscleGroup: string;
     instructions: string | null;
+    equipment?: string | null;
     sourceId: string | null;
     imageUrl: string | null;
     imageUrlEnd: string | null;
@@ -78,7 +80,7 @@ const clock = (totalSeconds: number) => {
 };
 
 /** Primeiro número de "8-12" / "10" para pré-preencher as repetições. */
-const targetReps = (reps: string) => reps.match(/\d+/)?.[0] ?? "";
+const targetReps = (it: PlayerItem) => parseReps(it.reps, it.exercise, it.loadKg).displayReps.replace(/\D/g, "");
 
 // ─── Som e vibração ───────────────────────────────────────
 
@@ -175,7 +177,7 @@ export function WorkoutPlayer({
           // Carga: a registrada > a sugerida pelo histórico > a prescrita no plano
           const load = d?.loadKg ?? it.suggestion?.loadKg ?? it.loadKg;
           return {
-            reps: d?.reps != null ? String(d.reps) : it.suggestion?.reps != null ? String(it.suggestion.reps) : targetReps(it.reps),
+            reps: d?.reps != null ? String(d.reps) : it.suggestion?.reps != null ? String(it.suggestion.reps) : targetReps(it),
             load: load != null ? String(load).replace(".", ",") : "",
             done: !!d,
             rir: d?.rir ?? null,
@@ -215,6 +217,7 @@ export function WorkoutPlayer({
 
   const item = items[index];
   const itemSets = sets[item.id];
+  const parsed = parseReps(item.reps, item.exercise, item.loadKg);
   const totalSets = items.reduce((n, it) => n + it.sets, 0);
   const doneSets = Object.values(sets).reduce((n, arr) => n + arr.filter((s) => s.done).length, 0);
   const now = Date.now();
@@ -449,9 +452,26 @@ export function WorkoutPlayer({
                     className="w-12 rounded-lg bg-transparent py-1 text-center text-lg tabular-nums outline-none focus:bg-white/5 disabled:opacity-80"
                     aria-label={`Repetições da série ${i + 1}`}
                   />
-                  <span className="text-xs text-chumbo-100/60">reps</span>
+                  <span className="flex flex-col text-xs text-chumbo-100/60">
+                    <span>{parsed.unit ?? "reps"}</span>
+                    {parsed.isHold && parsed.holdSeconds && (
+                      <span className="mt-0.5 w-fit rounded-full border border-orange/40 px-1.5 text-[0.65rem] text-orange">{parsed.holdSeconds}</span>
+                    )}
+                    {parsed.sequence && <span className="tabular-nums">{parsed.sequence.join(" / ")}</span>}
+                  </span>
                 </label>
                 <label className="flex flex-1 items-center gap-1.5">
+                  {parsed.displayKg && !s.load ? (
+                    <button
+                      type="button"
+                      disabled={s.done}
+                      onClick={() => update(i, { load: "0" })}
+                      className="w-14 py-1 text-center text-xs leading-tight text-chumbo-100/90 disabled:opacity-80"
+                      aria-label={`Série ${i + 1}: ${parsed.displayKg}. Toque para adicionar carga`}
+                    >
+                      {parsed.displayKg}
+                    </button>
+                  ) : (
                   <input
                     inputMode="decimal"
                     value={s.load}
@@ -461,7 +481,8 @@ export function WorkoutPlayer({
                     className="w-14 rounded-lg bg-transparent py-1 text-center text-lg tabular-nums outline-none focus:bg-white/5 disabled:opacity-80"
                     aria-label={`Carga da série ${i + 1} em kg`}
                   />
-                  <span className="text-xs text-chumbo-100/60">kg</span>
+                  )}
+                  {!(parsed.displayKg && !s.load) && <span className="text-xs text-chumbo-100/60">kg</span>}
                 </label>
                 <button
                   type="button"

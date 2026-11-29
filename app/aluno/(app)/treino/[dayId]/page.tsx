@@ -51,6 +51,7 @@ export default async function TreinoDiaPage({ params }: { params: Promise<{ dayI
       name: it.exercise.name,
       muscleGroup: it.exercise.muscleGroup,
       instructions: it.exercise.instructions,
+      equipment: it.exercise.equipment,
       sourceId: it.exercise.sourceId,
       imageUrl: exercises[i].imageUrl,
       imageUrlEnd: exercises[i].imageUrlEnd,
