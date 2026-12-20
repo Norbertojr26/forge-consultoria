@@ -12,8 +12,14 @@ const dateFmt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short
 
 export default async function TreinadorHome() {
   const staff = await requireStaff();
+  // ADMIN vê todo STUDENT + qualquer usuário (inclusive outro ADMIN) com trainer atribuído.
+  // TRAINER vê quem apontar pra ele via trainerId, independente do role (admin que também treina conta).
+  const peopleFilter =
+    staff.role === "ADMIN"
+      ? { OR: [{ role: "STUDENT" as const }, { trainerId: { not: null } }] }
+      : { trainerId: staff.id };
   const students = await db.user.findMany({
-    where: { role: "STUDENT", ...(staff.role === "ADMIN" ? {} : { trainerId: staff.id }) },
+    where: peopleFilter,
     orderBy: { createdAt: "desc" },
     include: {
       trainer: { select: { name: true, email: true } },
@@ -24,13 +30,14 @@ export default async function TreinadorHome() {
   });
   // Fila de retorno: check-ins sem feedback dos alunos deste treinador, mais antigos primeiro
   const queue = await db.checkIn.findMany({
-    where: { feedback: null, user: { role: "STUDENT", ...(staff.role === "ADMIN" ? {} : { trainerId: staff.id }) } },
+    where: { feedback: null, user: peopleFilter },
     orderBy: { createdAt: "asc" },
     take: 20,
     select: { id: true, date: true, createdAt: true, weightKg: true, user: { select: { id: true, name: true, email: true } } },
   });
   const hoursSince = (d: Date) => Math.floor((Date.now() - d.getTime()) / 3_600_000);
-  const unassigned = staff.role === "ADMIN" ? students.filter((s) => !s.trainerId).length : 0;
+  // "Sem treinador" conta apenas STUDENTs órfãos — ADMIN sem trainerId é o dono, não um aluno à espera.
+  const unassigned = staff.role === "ADMIN" ? students.filter((s) => s.role === "STUDENT" && !s.trainerId).length : 0;
 
   return (
     <>
@@ -106,7 +113,14 @@ export default async function TreinadorHome() {
                     {(s.name ?? s.email).slice(0, 1).toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{s.name ?? s.email}</p>
+                    <p className="flex items-center gap-2 truncate font-medium">
+                      <span className="truncate">{s.name ?? s.email}</span>
+                      {s.role === "ADMIN" && (
+                        <span className="shrink-0 rounded-full bg-orange/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-orange/80">
+                          Admin
+                        </span>
+                      )}
+                    </p>
                     <p className="truncate text-sm text-chumbo-100/60">
                       {goalLabel(s.goal) ?? "Objetivo não informado"}
                       {s.checkIns[0] && ` · ${s.checkIns[0].weightKg.toLocaleString("pt-BR")} kg`}
